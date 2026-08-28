@@ -623,12 +623,12 @@ name = "flyteplugins-ray"
 source = { editable = "." }
 dependencies = [
     { name = "flyte" },
+    { name = "kubernetes" },
     { name = "ray", extra = ["default"] },
 ]
 
 [package.dev-dependencies]
 dev = [
-    { name = "kubernetes" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
 ]
@@ -636,12 +636,12 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "flyte", editable = "../../" },
+    { name = "kubernetes" },
     { name = "ray", extras = ["default"] },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "kubernetes" },
     { name = "pytest", specifier = ">=8.3.5" },
     { name = "pytest-asyncio", specifier = ">=0.26.0" },
 ]
