@@ -5,7 +5,7 @@ import flyte
 from cloudpickle import cloudpickle
 from flyte.models import SerializationContext
 
-from flyteplugins.pytorch.task import Elastic, RunPolicy, TorchFunctionTask
+from flyteplugins.pytorch.task import Elastic, RunPolicy, TorchFunctionTask, _rdzv_endpoint_from_env
 
 
 def test_torch_post_init():
@@ -68,6 +68,20 @@ def test_custom_config():
 
     assert result is not None
     assert result["elasticConfig"] == expect["elasticConfig"]
+
+
+def test_rdzv_endpoint_prefers_flyte_value(monkeypatch):
+    monkeypatch.setenv("PET_RDZV_ENDPOINT", "flyte-rdzv:29400")
+    monkeypatch.setenv("PET_MASTER_ADDR", "trainer-master")
+    monkeypatch.setenv("PET_MASTER_PORT", "29500")
+    assert _rdzv_endpoint_from_env() == "flyte-rdzv:29400"
+
+
+def test_rdzv_endpoint_supports_kubeflow_trainer_v2(monkeypatch):
+    monkeypatch.delenv("PET_RDZV_ENDPOINT", raising=False)
+    monkeypatch.setenv("PET_MASTER_ADDR", "trainer-master")
+    monkeypatch.setenv("PET_MASTER_PORT", "29500")
+    assert _rdzv_endpoint_from_env() == "trainer-master:29500"
 
 
 # --- Elastic nccl_heartbeat_timeout_sec tests ---

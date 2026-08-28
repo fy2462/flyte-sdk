@@ -164,6 +164,17 @@ _SIGNAL_HINTS = {
 }
 
 
+def _rdzv_endpoint_from_env() -> str:
+    """Resolve rendezvous variables from Flyte or Kubeflow Trainer V2."""
+    if endpoint := os.environ.get("PET_RDZV_ENDPOINT"):
+        return endpoint
+    master_addr = os.environ.get("PET_MASTER_ADDR")
+    master_port = os.environ.get("PET_MASTER_PORT")
+    if master_addr and master_port:
+        return f"{master_addr}:{master_port}"
+    return "localhost:0"
+
+
 def _format_worker_failure(err: ChildFailedError) -> str:
     """Build a human-readable error message from a ChildFailedError."""
     lines = ["PyTorch worker(s) failed:"]
@@ -341,7 +352,7 @@ class TorchFunctionTask(AsyncFunctionTaskTemplate):
                 nproc_per_node=self.plugin_config.nproc_per_node,
                 rdzv_backend=self.plugin_config.rdzv_backend,
                 rdzv_configs=self.plugin_config.rdzv_configs,
-                rdzv_endpoint=os.environ.get("PET_RDZV_ENDPOINT", "localhost:0"),
+                rdzv_endpoint=_rdzv_endpoint_from_env(),
                 max_restarts=self.plugin_config.max_restarts,
                 monitor_interval=self.plugin_config.monitor_interval,
             )
