@@ -132,7 +132,18 @@ async def _serve(cfg, target, label, address, port, emit_mcp_config, verbose):
             ah = await authenticator.get_auth_headers()
             hdrs = dict(fwd)
             if ah:
-                hdrs.update(ah.headers)
+                # Normalize the injected bearer onto the standard `authorization` header.
+                # The SDK auth flow emits its bearer under the CP's configured metadata key
+                # (typically the gRPC-style `flyte-authorization`), but a Flyte App's HTTP
+                # auth edge (union-apps) reads only `authorization` and never sees
+                # `flyte-authorization`, so the request is rejected. Scope this to the
+                # authenticator's own headers — never rewrite forwarded client headers.
+                for k, v in ah.headers.items():
+                    hdrs.pop(k, None)
+                    if isinstance(v, str) and v.startswith("Bearer "):
+                        hdrs["authorization"] = v
+                    else:
+                        hdrs[k] = v
             return await upstream.request(
                 request.method, up_url, headers=hdrs, data=body or None, allow_redirects=False
             )
