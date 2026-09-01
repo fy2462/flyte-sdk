@@ -40,7 +40,37 @@ def _make_valid_cert_pem() -> bytes:
 @patch("flyte.remote._client.auth._session.create_auth_interceptors", return_value=[])
 @patch("flyte.remote._client.auth._session.create_proxy_auth_interceptors", return_value=[])
 @patch("flyte.remote._client.auth._session.get_async_session")
-async def test_insecure_skips_auth_interceptors(mock_get_session, mock_proxy, mock_auth):
+async def test_insecure_client_secret_creates_auth_interceptors(mock_get_session, mock_proxy, mock_auth):
+    mock_get_session.return_value = MagicMock()
+    result = await create_session_config(
+        "localhost:8080",
+        insecure=True,
+        auth_type="ClientSecret",
+        client_id="machine-client",
+        client_credentials_secret="machine-secret",
+    )
+    assert isinstance(result, SessionConfig)
+    mock_auth.assert_called_once()
+    assert result.endpoint == "http://localhost:8080"
+
+
+@pytest.mark.asyncio
+@patch("flyte.remote._client.auth._session.create_auth_interceptors", return_value=[])
+@patch("flyte.remote._client.auth._session.create_proxy_auth_interceptors", return_value=[])
+@patch("flyte.remote._client.auth._session.get_async_session")
+async def test_insecure_passthrough_skips_auth_interceptors(mock_get_session, mock_proxy, mock_auth):
+    mock_get_session.return_value = MagicMock()
+    result = await create_session_config("localhost:8080", insecure=True, auth_type="Passthrough")
+    assert isinstance(result, SessionConfig)
+    mock_auth.assert_not_called()
+    assert result.endpoint == "http://localhost:8080"
+
+
+@pytest.mark.asyncio
+@patch("flyte.remote._client.auth._session.create_auth_interceptors", return_value=[])
+@patch("flyte.remote._client.auth._session.create_proxy_auth_interceptors", return_value=[])
+@patch("flyte.remote._client.auth._session.get_async_session")
+async def test_insecure_default_preserves_legacy_no_auth_behavior(mock_get_session, mock_proxy, mock_auth):
     mock_get_session.return_value = MagicMock()
     result = await create_session_config("localhost:8080", insecure=True)
     assert isinstance(result, SessionConfig)

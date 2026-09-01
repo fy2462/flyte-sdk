@@ -467,6 +467,24 @@ _DEVBOX_DOMAIN = "development"
     required=False,
 )
 @click.option(
+    "--client-id",
+    type=str,
+    default=None,
+    help="OAuth client ID for machine authentication.",
+)
+@click.option(
+    "--client-secret-env-var",
+    type=str,
+    default=None,
+    help="Name of the environment variable containing the OAuth client secret.",
+)
+@click.option(
+    "--scope",
+    "scopes",
+    multiple=True,
+    help="OAuth scope for machine authentication; repeat for multiple scopes.",
+)
+@click.option(
     "--local-persistence",
     is_flag=True,
     default=False,
@@ -492,6 +510,9 @@ def config(
     image_builder: str | None = None,
     registry: str | None = None,
     auth_type: str | None = None,
+    client_id: str | None = None,
+    client_secret_env_var: str | None = None,
+    scopes: tuple[str, ...] = (),
     local_persistence: bool = False,
     local_tracked: bool = False,
 ):
@@ -537,6 +558,12 @@ def config(
         admin["insecure"] = insecure
     if auth_type:
         admin["authType"] = common.sanitize_auth_type(auth_type)
+    if client_id:
+        admin["clientId"] = client_id
+    if client_secret_env_var:
+        admin["clientSecretEnvVar"] = client_secret_env_var
+    if scopes:
+        admin["scopes"] = list(scopes)
 
     if not org and endpoint:
         org = org_from_endpoint(endpoint)

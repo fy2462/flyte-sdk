@@ -87,8 +87,21 @@ def test_flush_saves_report(mock_put_stream, mock_report_path, report):
 
     log("Content to flush", do_flush=True)
     mock_put_stream.assert_called_once()
-    args, _ = mock_put_stream.call_args
+    args, kwargs = mock_put_stream.call_args
     assert b"Content to flush" in args[0]  # Check if content is in the flushed data
+    assert kwargs["attributes"] == {"Content-Type": "text/html"}
+
+
+@patch("flyte._internal.runtime.io.report_path")
+@patch("flyte.storage.put_stream", new_callable=AsyncMock)
+def test_flush_uses_gcs_content_type_attribute(mock_put_stream, mock_report_path, report):
+    mock_report_path.return_value = "gs://bucket/report.html"
+    mock_put_stream.return_value = "gs://bucket/report.html"
+
+    log("Content to flush", do_flush=True)
+
+    _, kwargs = mock_put_stream.call_args
+    assert kwargs["attributes"] == {"content_type": "text/html"}
 
 
 def test_fresh_report_has_no_content():

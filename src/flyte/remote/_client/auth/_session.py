@@ -321,11 +321,11 @@ async def create_session_config(
     else:
         auth_http_session = get_async_session(ca_cert_file_path=ca_cert_file_path, **kwargs)
 
-    # Add auth interceptors — skip when insecure=True.
-    # NOTE: insecure means "no TLS" (plain HTTP), not "no auth". However, in
-    # practice a plaintext endpoint implies no auth server is available (e.g.
-    # local dev). This matches the old gRPC create_channel() behavior.
-    if not insecure:
+    # Preserve the historical behavior for plaintext local/dev endpoints, while
+    # allowing an explicitly selected ClientSecret flow on HTTP ACK ingress.
+    # This keeps existing insecure PKCE/Passthrough users unchanged.
+    auth_type = kwargs.get("auth_type", "Pkce")
+    if not insecure or auth_type == "ClientSecret":
         auth_interceptors = create_auth_interceptors(
             endpoint=auth_endpoint or endpoint,
             http_client=http_client,

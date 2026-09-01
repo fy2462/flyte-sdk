@@ -361,6 +361,44 @@ def test_create_config_without_local_persistence(runner: CliRunner, tmp_path):
     assert d.get("local") is None
 
 
+def test_create_config_with_machine_auth(runner: CliRunner, tmp_path):
+    outpath = str(tmp_path / "config.yaml")
+    result = runner.invoke(
+        main,
+        [
+            "create",
+            "config",
+            "--endpoint",
+            "flyte.example.test",
+            "--insecure",
+            "--auth-type",
+            "client-secret",
+            "--client-id",
+            "flyte-sdk",
+            "--client-secret-env-var",
+            "FLYTE_MACHINE_CLIENT_SECRET",
+            "--scope",
+            "flyte.inventory.register",
+            "--scope",
+            "flyte.execution.create",
+            "-o",
+            outpath,
+            "--force",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    with open(outpath) as f:
+        d = yaml.safe_load(f)
+    assert d["admin"] == {
+        "endpoint": "dns:///flyte.example.test",
+        "insecure": True,
+        "authType": "ClientSecret",
+        "clientId": "flyte-sdk",
+        "clientSecretEnvVar": "FLYTE_MACHINE_CLIENT_SECRET",
+        "scopes": ["flyte.inventory.register", "flyte.execution.create"],
+    }
+
+
 def test_create_config_infers_registry_on_confirm(runner: CliRunner, tmp_path):
     """With no --registry, a Docker login is inferred and, on confirmation, written to image.registry."""
     outpath = str(tmp_path / "config.yaml")

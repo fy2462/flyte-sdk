@@ -172,10 +172,16 @@ async def flush():
     assert isinstance(report_html, str)
     task_context = cast("TaskContext", internal_ctx().data.task_context)
     report_path = io.report_path(task_context.output_path)
-    content_types = {
-        "Content-Type": "text/html",  # For s3
-        "content_type": "text/html",  # For gcs
-    }
+    # Object-store writers use provider-specific attribute names. Passing the
+    # GCS-only ``content_type`` attribute to S3-compatible stores makes some
+    # providers (notably Alibaba Cloud OSS) sign a header that is not emitted,
+    # and the upload is rejected with SignatureDoesNotMatch.
+    if report_path.startswith("s3://"):
+        content_types = {"Content-Type": "text/html"}
+    elif report_path.startswith(("gs://", "gcs://")):
+        content_types = {"content_type": "text/html"}
+    else:
+        content_types = {"Content-Type": "text/html"}
     report_bytes = report_html.encode("utf-8")
     final_path = await storage.put_stream(report_bytes, to_path=report_path, attributes=content_types)
     logger.debug(f"Report flushed to {final_path}")
